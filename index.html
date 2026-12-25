@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a111e" />
+    <meta name="description" content="Điều khiển nhân vật 3D bằng bàn phím hoặc đồng bộ chuyển động từ webcam ngay trên trình duyệt." />
+    <link rel="icon" type="image/svg+xml" href="/mark.svg" />
+    <title>MotionLab — Sân tập 3D</title>
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="stage" aria-label="Sân tập 3D. Kéo để xoay, cuộn để thu phóng." tabindex="0"></canvas>
+      <div class="shade" aria-hidden="true"></div>
+      <header>
+        <div class="brand"><img src="/mark.svg" width="37" height="35" alt="" />Motion<span>Lab</span></div>
+        <nav class="modes" aria-label="Chế độ điều khiển">
+          <button id="keyboard-mode" aria-pressed="true" title="Keyboard Mode"><i data-lucide="keyboard"></i>Bàn phím</button>
+          <button id="live-mode" aria-pressed="false" title="1:1 Webcam Sync"><i data-lucide="scan-face"></i>1:1 Live Sync</button>
+        </nav>
+        <div class="tools">
+          <div id="performance" title="Tốc độ khung hình"><i data-lucide="activity"></i><span id="fps">–</span> FPS</div>
+          <span class="divider"></span>
+          <button id="help" class="icon" title="Hướng dẫn" aria-label="Hướng dẫn"><i data-lucide="circle-help"></i></button>
+          <button id="fullscreen" class="icon" title="Toàn màn hình" aria-label="Toàn màn hình"><i data-lucide="maximize"></i><i data-lucide="minimize"></i></button>
+        </div>
+      </header>
+
+      <section id="character" class="panel" aria-label="Nhân vật">
+        <button class="panel-title" aria-expanded="true" aria-controls="character-body"><i data-lucide="user-round"></i>Nhân vật<i data-lucide="chevron-down"></i></button>
+        <div id="character-body" class="panel-body">
+          <div class="model-row">
+            <canvas id="portrait" width="144" height="144" aria-hidden="true"></canvas>
+            <div class="model-info"><strong id="model-name">Nova</strong><span id="model-type">Humanoid · GLB</span></div>
+            <button id="default-model" hidden class="icon" title="Dùng lại Nova" aria-label="Dùng lại Nova"><i data-lucide="rotate-ccw"></i></button>
+          </div>
+          <div class="palette">
+            <div class="label" id="color-label">Màu trang phục</div>
+            <div id="swatches" role="group" aria-labelledby="color-label"></div>
+          </div>
+          <button id="upload" class="wide secondary"><i data-lucide="upload"></i>Tải lên nhân vật</button>
+          <input id="files" type="file" multiple accept=".glb,.gltf,.bin,.png,.jpg,.jpeg,.webp,.avif" hidden />
+        </div>
+      </section>
+
+      <section id="webcam" class="panel" aria-label="Webcam">
+        <div class="webcam-heading">
+          <button class="panel-title" aria-expanded="true" aria-controls="webcam-body"><i data-lucide="video"></i>Webcam<i data-lucide="chevron-down"></i></button>
+          <button id="webcam-switch" role="switch" aria-label="Bật hoặc tắt webcam" aria-checked="false"></button>
+        </div>
+        <div id="webcam-body" class="panel-body">
+          <div id="preview">
+            <video id="video" autoplay muted playsinline></video>
+            <canvas id="landmarks" aria-hidden="true"></canvas>
+            <div class="brackets" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+            <button id="preview-toggle" aria-label="Bật webcam"><i data-lucide="video-off"></i><span id="preview-message">Webcam đang tắt</span></button>
+            <div id="tracking" hidden><span id="pose-state"></span><span id="latency" title="Thời gian xử lý một khung hình"></span></div>
+          </div>
+          <label class="slider-label label" for="smoothing">Độ mượt <output id="smooth-value" for="smoothing">40%</output></label>
+          <input type="range" id="smoothing" min="0" max="100" value="40" aria-label="Độ mượt chuyển động" />
+          <button id="calibrate" class="wide accent"><i data-lucide="scan"></i>Hiệu chuẩn 1:1</button>
+          <div id="measurements" hidden><span></span><button id="clear-calibration" class="icon" title="Xóa hiệu chuẩn" aria-label="Xóa hiệu chuẩn"><i data-lucide="rotate-ccw"></i></button></div>
+        </div>
+      </section>
+
+      <div id="hints" aria-label="Phím điều khiển">
+        <div><span><kbd data-key="up">W</kbd><kbd data-key="left">A</kbd><kbd data-key="down">S</kbd><kbd data-key="right">D</kbd></span>Di chuyển</div>
+        <div><span><kbd data-key="run">Shift</kbd></span>Chạy nhanh</div>
+        <div><span><kbd data-key="jump">Space</kbd></span>Nhảy</div>
+        <div><span><i data-lucide="mouse"></i><i data-lucide="move-horizontal"></i></span>Xoay camera</div>
+      </div>
+      <div id="touch-controls">
+        <div id="joystick" aria-label="Cần điều khiển"><div></div></div>
+        <button id="jump" aria-label="Nhảy"><i data-lucide="arrow-up-from-line"></i></button>
+      </div>
+      <div id="dock" role="group" aria-label="Công cụ sân tập">
+        <button class="icon" data-tip="Về vị trí xuất phát" id="home" aria-label="Về vị trí xuất phát"><i data-lucide="rotate-ccw"></i></button>
+        <button class="icon" data-tip="Đặt lại góc nhìn" id="recenter" aria-label="Đặt lại góc nhìn"><i data-lucide="focus"></i></button>
+        <span class="divider"></span>
+        <button class="icon" data-tip="Lưới tọa độ" id="grid" aria-pressed="true" aria-label="Lưới tọa độ"><i data-lucide="grid-3x3"></i></button>
+        <button class="icon" data-tip="Hiện khung xương" id="skeleton" aria-pressed="false" aria-label="Hiện khung xương"><i data-lucide="person-standing"></i></button>
+        <span class="divider"></span>
+        <button class="icon" data-tip="Chụp ảnh 3D" id="capture" aria-label="Chụp ảnh 3D"><i data-lucide="camera"></i></button>
+      </div>
+      <div id="gizmo" aria-label="Góc nhìn theo trục">
+        <svg viewBox="0 0 112 112" aria-hidden="true"><g></g><g></g><g></g><circle cx="56" cy="56" r="3.5" fill="#bfd5e9"/></svg>
+        <button data-view="side" aria-label="Góc nhìn từ bên">X</button>
+        <button data-view="top" aria-label="Góc nhìn từ trên">Y</button>
+        <button data-view="front" aria-label="Góc nhìn từ trước">Z</button>
+      </div>
+      <div id="loading" role="status"><div class="spinner"></div><span>Đang tải sân tập…</span></div>
+      <div id="toast" role="status" hidden></div>
+      <div id="countdown" hidden>
+        <div><span id="time-left">3</span><span id="guide">Giữ tư thế chữ T</span><button id="cancel" class="icon" title="Hủy" aria-label="Hủy hiệu chuẩn"><i data-lucide="x"></i></button></div>
+        <progress max="3000" value="0" aria-label="Tiến trình hiệu chuẩn"></progress>
+      </div>
+    </main>
+    <dialog id="calibration-dialog">
+      <form id="calibration-form">
+        <button type="button" class="icon close" aria-label="Đóng"><i data-lucide="x"></i></button>
+        <h2>Hiệu chuẩn 1:1</h2>
+        <p>Đứng chính diện, để toàn thân lọt vào khung hình. Dang thẳng hai tay ngang vai, giữ tư thế chữ T trong 3 giây.</p>
+        <label for="height">Chiều cao thực tế <span>(không bắt buộc)</span></label>
+        <div class="height-field"><input id="height" inputmode="decimal" type="number" step="0.1" min="70" max="250" placeholder="Ước lượng từ webcam" /><span>cm</span></div>
+        <p class="quiet">Nhập chiều cao để quy đổi tỉ lệ chính xác hơn. Video được xử lý trên thiết bị của bạn.</p>
+        <button class="wide accent" type="submit"><i data-lucide="scan"></i>Bắt đầu hiệu chuẩn</button>
+      </form>
+    </dialog>
+    <dialog id="help-dialog">
+      <button class="icon close" aria-label="Đóng"><i data-lucide="x"></i></button>
+      <h2>Hướng dẫn sử dụng</h2>
+      <h3>Điều khiển nhân vật</h3>
+      <p>Di chuyển bằng WASD hoặc phím mũi tên. Giữ Shift để chạy, nhấn Space để nhảy. Kéo chuột để xoay, cuộn để thu phóng. Trên màn hình cảm ứng, kéo cần điều khiển ra sát mép để chạy.</p>
+      <h3>1:1 Live Sync</h3>
+      <p>Cho phép truy cập camera. Đứng ở nơi đủ sáng, để máy ngang người và lùi tới khi thấy cả hai chân. Hình ảnh và nhân vật phản chiếu như gương. Chọn Hiệu chuẩn 1:1 để đo tỉ lệ. Chọn Bàn phím để tắt webcam.</p>
+      <p>Giảm độ mượt để phản hồi nhanh hơn. Số ms trong khung webcam đo thời gian xử lý tư thế. Camera đơn chỉ ước lượng được chiều sâu.</p>
+      <h3>Nhân vật tùy chỉnh</h3>
+      <p>Chọn tệp GLB hoặc chọn cùng lúc tệp glTF, BIN và các ảnh đi kèm. Dùng model có xương kiểu Mixamo. Model có morph target tương thích có thể bắt chước biểu cảm khuôn mặt.</p>
+      <p class="quiet">Hình ảnh được xử lý trên thiết bị. <a href="/notices.txt" target="_blank" rel="noopener" style="color:var(--aqua)">Giấy phép và thông báo của MediaPipe</a></p>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
