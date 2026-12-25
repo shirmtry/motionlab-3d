@@ -18,7 +18,13 @@ export class LiveSync {
         $('pose-state').textContent = 'Đang khởi tạo…'
       },
       pose: (frame, aspect) => this.onPose(frame, aspect),
-      face: frame => this.retargeter.face(frame),
+      face: frame => {
+        this.retargeter.face(frame)
+        // Face detection can start before the body worker has finished loading.
+        if (frame.matrix && performance.now() - this.retargeter.lastSeen > 270) {
+          $('pose-state').textContent = 'Khuôn mặt'
+        }
+      },
       error: (message, faceOnly, info) => {
         if (info) console.warn('MediaPipe', info)
         if (!faceOnly) this.setMode(false)

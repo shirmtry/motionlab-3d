@@ -92,7 +92,10 @@ async function start() {
     }
     requestAnimationFrame(render)
   }
+  // The first draw can include shader compilation. Start measuring after it.
   render(last)
+  last = fpsTime = performance.now()
+  frames = 0
   $('loading').hidden = true
 }
 
